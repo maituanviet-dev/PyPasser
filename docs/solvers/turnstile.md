@@ -4,6 +4,8 @@
 
 PyPasser automates Turnstile widgets by locating the embedded iframe, clicking the checkbox with natural delays, and waiting for the token to be issued into the DOM.
 
+Widget frames are discovered through both the existing iframe CSS selectors and Playwright's attached-frame list. The attached-frame fallback supports renderings where the iframe is inside a **closed Shadow DOM**, which Playwright CSS locators cannot enter. Discovery is retried so a detached widget frame can be replaced during the solve window. This only makes the embedded frame reachable; it does not guarantee that every Turnstile challenge can be completed.
+
 ---
 
 ## Installation Requirement

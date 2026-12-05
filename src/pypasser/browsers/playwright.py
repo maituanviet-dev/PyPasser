@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:  # pragma: no cover
     from playwright.async_api import Locator as AsyncLocator
@@ -26,16 +26,18 @@ def _is_click_geometry_error(exc: Exception) -> bool:
 class PlaywrightAdapter:
     """Sync adapter for Playwright (and playwright-compatible) pages."""
 
-    def __init__(self, page: "SyncPage") -> None:
+    def __init__(self, page: SyncPage) -> None:
         self.page = page
 
-    def _locator(self, css: str, frame: str | None) -> "SyncLocator":
-        if frame:
+    def _locator(self, css: str, frame: Any | None) -> SyncLocator:
+        if isinstance(frame, str):
             return self.page.frame_locator(frame).locator(css)
+        if frame is not None:
+            return frame.locator(css)
         return self.page.locator(css)
 
     def click(
-        self, css: str, frame: str | None = None, timeout: float = 10, force: bool = False
+        self, css: str, frame: Any | None = None, timeout: float = 10, force: bool = False
     ) -> None:
         locator = self._locator(css, frame)
         try:
@@ -47,7 +49,7 @@ class PlaywrightAdapter:
             raise
 
     def attr(
-        self, css: str, attribute: str, frame: str | None = None, timeout: float = 10
+        self, css: str, attribute: str, frame: Any | None = None, timeout: float = 10
     ) -> str | None:
         locator = self._locator(css, frame)
         try:
@@ -58,7 +60,7 @@ class PlaywrightAdapter:
             return None
 
     def type(
-        self, css: str, text: str, frame: str | None = None, submit: bool = True,
+        self, css: str, text: str, frame: Any | None = None, submit: bool = True,
         timeout: float = 10,
     ) -> None:
         locator = self._locator(css, frame)
@@ -66,14 +68,23 @@ class PlaywrightAdapter:
         if submit:
             locator.press("Enter")
 
-    def exists(self, css: str, frame: str | None = None) -> bool:
+    def exists(self, css: str, frame: Any | None = None) -> bool:
         return self._locator(css, frame).count() > 0
 
-    def visible(self, css: str, frame: str | None = None) -> bool:
+    def visible(self, css: str, frame: Any | None = None) -> bool:
         try:
             return self._locator(css, frame).first.is_visible()
         except Exception:
             return False
+
+    def find_frame(self, url_contains: str) -> Any | None:
+        for frame in self.page.frames:
+            try:
+                if url_contains in (frame.url or "") and not frame.is_detached():
+                    return frame
+            except Exception:
+                continue
+        return None
 
     def page_source(self) -> str:
         return self.page.content()
@@ -100,16 +111,18 @@ class PlaywrightAdapter:
 class AsyncPlaywrightAdapter:
     """Async adapter for Playwright (and playwright-compatible) pages."""
 
-    def __init__(self, page: "AsyncPage") -> None:
+    def __init__(self, page: AsyncPage) -> None:
         self.page = page
 
-    def _locator(self, css: str, frame: str | None) -> "AsyncLocator":
-        if frame:
+    def _locator(self, css: str, frame: Any | None) -> AsyncLocator:
+        if isinstance(frame, str):
             return self.page.frame_locator(frame).locator(css)
+        if frame is not None:
+            return frame.locator(css)
         return self.page.locator(css)
 
     async def click(
-        self, css: str, frame: str | None = None, timeout: float = 10, force: bool = False
+        self, css: str, frame: Any | None = None, timeout: float = 10, force: bool = False
     ) -> None:
         locator = self._locator(css, frame)
         try:
@@ -121,7 +134,7 @@ class AsyncPlaywrightAdapter:
             raise
 
     async def attr(
-        self, css: str, attribute: str, frame: str | None = None, timeout: float = 10
+        self, css: str, attribute: str, frame: Any | None = None, timeout: float = 10
     ) -> str | None:
         locator = self._locator(css, frame)
         try:
@@ -132,7 +145,7 @@ class AsyncPlaywrightAdapter:
             return None
 
     async def type(
-        self, css: str, text: str, frame: str | None = None, submit: bool = True,
+        self, css: str, text: str, frame: Any | None = None, submit: bool = True,
         timeout: float = 10,
     ) -> None:
         locator = self._locator(css, frame)
@@ -140,14 +153,23 @@ class AsyncPlaywrightAdapter:
         if submit:
             await locator.press("Enter")
 
-    async def exists(self, css: str, frame: str | None = None) -> bool:
+    async def exists(self, css: str, frame: Any | None = None) -> bool:
         return await self._locator(css, frame).count() > 0
 
-    async def visible(self, css: str, frame: str | None = None) -> bool:
+    async def visible(self, css: str, frame: Any | None = None) -> bool:
         try:
             return await self._locator(css, frame).first.is_visible()
         except Exception:
             return False
+
+    async def find_frame(self, url_contains: str) -> Any | None:
+        for frame in self.page.frames:
+            try:
+                if url_contains in (frame.url or "") and not frame.is_detached():
+                    return frame
+            except Exception:
+                continue
+        return None
 
     async def page_source(self) -> str:
         return await self.page.content()

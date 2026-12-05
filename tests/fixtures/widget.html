@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Local widget frame</title>
+<label class="cb-lb"><input type="checkbox"> Verify fixture</label>
+<script>
+const marker = new URLSearchParams(location.search).get("marker") || "unknown";
+document.querySelector("input").addEventListener("click", () => {
+  parent.document.querySelector("input[name='cf-turnstile-response']").value = `fixture-${marker}`;
+});
+</script>

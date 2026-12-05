@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from pypasser.browsers.session import asession_result
 from pypasser.captcha.turnstile.flow import (
@@ -31,11 +31,11 @@ class AsyncTurnstileSolver:
         self.timeout = timeout
 
     async def _result(
-        self, token: Optional[str], adapter: "AsyncBrowserAdapter"
+        self, token: Optional[str], adapter: AsyncBrowserAdapter
     ) -> SolverResult:
         return await asession_result(adapter, token)
 
-    async def solve(self, adapter: "AsyncBrowserAdapter") -> SolverResult:
+    async def solve(self, adapter: AsyncBrowserAdapter) -> SolverResult:
         token = await self._read_token(adapter)
         if token:
             return await self._result(token, adapter)
@@ -70,11 +70,11 @@ class AsyncTurnstileSolver:
 
     async def _find_widget_frame(
         self,
-        adapter: "AsyncBrowserAdapter",
+        adapter: AsyncBrowserAdapter,
         interstitial: bool = False,
         window: Optional[float] = None,
         deadline: Optional[float] = None,
-    ) -> Optional[str]:
+    ) -> Optional[Any]:
         limit = _poll_limit(window, deadline)
         while True:
             for selector in WIDGET_FRAME_SELECTORS:
@@ -83,6 +83,12 @@ class AsyncTurnstileSolver:
                         return selector
                 except Exception:
                     continue
+            try:
+                frame = await adapter.find_frame("challenges.cloudflare.com")
+                if frame is not None:
+                    return frame
+            except Exception:
+                pass
             if interstitial:
                 try:
                     if await adapter.exists("iframe"):
@@ -93,7 +99,7 @@ class AsyncTurnstileSolver:
                 return None
             await asyncio.sleep(POLL_INTERVAL)
 
-    async def _click_checkbox(self, adapter: "AsyncBrowserAdapter", frame: str) -> None:
+    async def _click_checkbox(self, adapter: AsyncBrowserAdapter, frame: Any) -> None:
         for selector in CHECKBOX_SELECTORS:
             try:
                 if not await adapter.visible(selector, frame=frame):
@@ -103,14 +109,14 @@ class AsyncTurnstileSolver:
             except Exception:
                 continue
 
-    async def _is_challenge_page(self, adapter: "AsyncBrowserAdapter") -> bool:
+    async def _is_challenge_page(self, adapter: AsyncBrowserAdapter) -> bool:
         try:
             source = (await adapter.page_source() or "").lower()
         except Exception:
             return False
         return any(marker in source for marker in CHALLENGE_PAGE_MARKERS)
 
-    async def _read_token(self, adapter: "AsyncBrowserAdapter") -> Optional[str]:
+    async def _read_token(self, adapter: AsyncBrowserAdapter) -> Optional[str]:
         for selector in TOKEN_SELECTORS:
             token = await adapter.attr(selector, "value", timeout=1)
             if token:
@@ -119,7 +125,7 @@ class AsyncTurnstileSolver:
 
     async def _wait_for_token(
         self,
-        adapter: "AsyncBrowserAdapter",
+        adapter: AsyncBrowserAdapter,
         wait: Optional[float] = None,
         until_cleared: bool = False,
         deadline: Optional[float] = None,

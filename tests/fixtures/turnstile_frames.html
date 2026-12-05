@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Turnstile frame fixture</title>
+<div class="cf-turnstile"></div>
+<input name="cf-turnstile-response" value="">
+<script>
+const params = new URLSearchParams(location.search);
+const mode = params.get("mode") || "normal";
+const marker = params.get("marker") || "initial";
+
+function makeFrame(currentMarker) {
+  const iframe = document.createElement("iframe");
+  // The hostname is deliberately local. Tests match the URL fragment used by
+  // the production adapter without contacting Cloudflare.
+  iframe.src = `/widget.html?provider=challenges.cloudflare.com&marker=${currentMarker}`;
+  return iframe;
+}
+
+function mount(currentMode, currentMarker) {
+  const container = document.querySelector(".cf-turnstile");
+  container.replaceChildren();
+  if (currentMode === "none") return;
+
+  const iframe = makeFrame(currentMarker);
+  if (currentMode === "normal") {
+    container.append(iframe);
+    return;
+  }
+
+  const host = document.createElement("div");
+  container.append(host);
+  const root = host.attachShadow({mode: currentMode === "closed" ? "closed" : "open"});
+  root.append(iframe);
+}
+
+mount(mode, marker);
+
+window.replaceWidget = () => {
+  mount(mode, "replacement");
+};
+</script>

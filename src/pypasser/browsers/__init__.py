@@ -16,7 +16,7 @@ class BrowserAdapter(Protocol):
     """Sync browser operations used by the solvers."""
 
     def click(
-        self, css: str, frame: str | None = None, timeout: float = 10, force: bool = False
+        self, css: str, frame: Any | None = None, timeout: float = 10, force: bool = False
     ) -> None:
         """Click an element. ``frame`` is a CSS selector of the iframe to focus into.
 
@@ -26,24 +26,28 @@ class BrowserAdapter(Protocol):
         ...
 
     def attr(
-        self, css: str, attribute: str, frame: str | None = None, timeout: float = 10
+        self, css: str, attribute: str, frame: Any | None = None, timeout: float = 10
     ) -> str | None:
         """Get an element attribute, or None if the element/attribute is missing."""
         ...
 
     def type(
-        self, css: str, text: str, frame: str | None = None, submit: bool = True,
+        self, css: str, text: str, frame: Any | None = None, submit: bool = True,
         timeout: float = 10,
     ) -> None:
         """Type text into an element, optionally pressing Enter."""
         ...
 
-    def exists(self, css: str, frame: str | None = None) -> bool:
+    def exists(self, css: str, frame: Any | None = None) -> bool:
         """Whether an element currently exists in the page (no waiting)."""
         ...
 
-    def visible(self, css: str, frame: str | None = None) -> bool:
+    def visible(self, css: str, frame: Any | None = None) -> bool:
         """Whether an element is rendered on screen (no waiting)."""
+        ...
+
+    def find_frame(self, url_contains: str) -> Any | None:
+        """Return an attached frame whose URL contains the given text."""
         ...
 
     def page_source(self) -> str:
@@ -76,21 +80,23 @@ class AsyncBrowserAdapter(Protocol):
     """Async browser operations used by the async solvers."""
 
     async def click(
-        self, css: str, frame: str | None = None, timeout: float = 10, force: bool = False
+        self, css: str, frame: Any | None = None, timeout: float = 10, force: bool = False
     ) -> None: ...
 
     async def attr(
-        self, css: str, attribute: str, frame: str | None = None, timeout: float = 10
+        self, css: str, attribute: str, frame: Any | None = None, timeout: float = 10
     ) -> str | None: ...
 
     async def type(
-        self, css: str, text: str, frame: str | None = None, submit: bool = True,
+        self, css: str, text: str, frame: Any | None = None, submit: bool = True,
         timeout: float = 10,
     ) -> None: ...
 
-    async def exists(self, css: str, frame: str | None = None) -> bool: ...
+    async def exists(self, css: str, frame: Any | None = None) -> bool: ...
 
-    async def visible(self, css: str, frame: str | None = None) -> bool: ...
+    async def visible(self, css: str, frame: Any | None = None) -> bool: ...
+
+    async def find_frame(self, url_contains: str) -> Any | None: ...
 
     async def page_source(self) -> str: ...
 

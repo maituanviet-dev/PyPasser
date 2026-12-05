@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from pypasser.browsers.session import session_result
 from pypasser.structs import SolverResult
@@ -75,10 +75,10 @@ class TurnstileSolver:
         self.attempts = attempts
         self.timeout = timeout
 
-    def _result(self, token: Optional[str], adapter: "BrowserAdapter") -> SolverResult:
+    def _result(self, token: Optional[str], adapter: BrowserAdapter) -> SolverResult:
         return session_result(adapter, token)
 
-    def solve(self, adapter: "BrowserAdapter") -> SolverResult:
+    def solve(self, adapter: BrowserAdapter) -> SolverResult:
         token = self._read_token(adapter)
         if token:
             return self._result(token, adapter)
@@ -113,11 +113,11 @@ class TurnstileSolver:
 
     def _find_widget_frame(
         self,
-        adapter: "BrowserAdapter",
+        adapter: BrowserAdapter,
         interstitial: bool = False,
         window: Optional[float] = None,
         deadline: Optional[float] = None,
-    ) -> Optional[str]:
+    ) -> Optional[Any]:
         limit = _poll_limit(window, deadline)
         while True:
             for selector in WIDGET_FRAME_SELECTORS:
@@ -126,6 +126,12 @@ class TurnstileSolver:
                         return selector
                 except Exception:
                     continue
+            try:
+                frame = adapter.find_frame("challenges.cloudflare.com")
+                if frame is not None:
+                    return frame
+            except Exception:
+                pass
             if interstitial:
                 try:
                     if adapter.exists("iframe"):
@@ -136,7 +142,7 @@ class TurnstileSolver:
                 return None
             time.sleep(POLL_INTERVAL)
 
-    def _click_checkbox(self, adapter: "BrowserAdapter", frame: str) -> None:
+    def _click_checkbox(self, adapter: BrowserAdapter, frame: Any) -> None:
         for selector in CHECKBOX_SELECTORS:
             try:
                 if not adapter.visible(selector, frame=frame):
@@ -146,14 +152,14 @@ class TurnstileSolver:
             except Exception:
                 continue
 
-    def _is_challenge_page(self, adapter: "BrowserAdapter") -> bool:
+    def _is_challenge_page(self, adapter: BrowserAdapter) -> bool:
         try:
             source = (adapter.page_source() or "").lower()
         except Exception:
             return False
         return any(marker in source for marker in CHALLENGE_PAGE_MARKERS)
 
-    def _read_token(self, adapter: "BrowserAdapter") -> Optional[str]:
+    def _read_token(self, adapter: BrowserAdapter) -> Optional[str]:
         for selector in TOKEN_SELECTORS:
             token = adapter.attr(selector, "value", timeout=1)
             if token:
@@ -162,7 +168,7 @@ class TurnstileSolver:
 
     def _wait_for_token(
         self,
-        adapter: "BrowserAdapter",
+        adapter: BrowserAdapter,
         wait: Optional[float] = None,
         until_cleared: bool = False,
         deadline: Optional[float] = None,
