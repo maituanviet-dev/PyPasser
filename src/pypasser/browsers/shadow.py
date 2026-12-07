@@ -68,6 +68,20 @@ def _point(model: dict[str, Any]) -> tuple[float, float]:
     return sum(quad[::2]) / 4, sum(quad[1::2]) / 4
 
 
+def _mouse_events(x: float, y: float) -> list[dict[str, Any]]:
+    return [
+        {"type": "mouseMoved", "x": x, "y": y},
+        {
+            "type": "mousePressed", "x": x, "y": y,
+            "button": "left", "buttons": 1, "clickCount": 1,
+        },
+        {
+            "type": "mouseReleased", "x": x, "y": y,
+            "button": "left", "buttons": 0, "clickCount": 1,
+        },
+    ]
+
+
 def _frame_document(node: dict[str, Any], url: str) -> dict[str, Any]:
     matches = []
 
@@ -170,6 +184,10 @@ def shadow_action(
                     "Runtime.callFunctionOn", _call_params(element, _ENABLED)
                 )["result"]["value"]
                 if visible and (enabled or force):
+                    if frame_url is None:
+                        frame.frame_element().scroll_into_view_if_needed(
+                            timeout=max(1, int((deadline - time.monotonic()) * 1000))
+                        )
                     session.send("DOM.scrollIntoViewIfNeeded", {"objectId": element})
                     hit = session.send(
                         "Runtime.callFunctionOn", _call_params(element, _HIT_TARGET)
@@ -177,7 +195,9 @@ def shadow_action(
                     if hit or force:
                         model = session.send("DOM.getBoxModel", {"objectId": element})
                         x, y = _point(model)
-                        page.mouse.click(x, y)
+                        # Geometry is in this CDP target's viewport, not always the page's.
+                        for event in _mouse_events(x, y):
+                            session.send("Input.dispatchMouseEvent", event)
                         return True
             if time.monotonic() >= deadline:
                 raise TimeoutError("Closed shadow element is not ready for click")
@@ -228,6 +248,11 @@ async def ashadow_action(
                 )
                 enabled = state["result"]["value"]
                 if visible and (enabled or force):
+                    if frame_url is None:
+                        owner = await frame.frame_element()
+                        await owner.scroll_into_view_if_needed(
+                            timeout=max(1, int((deadline - time.monotonic()) * 1000))
+                        )
                     await session.send(
                         "DOM.scrollIntoViewIfNeeded", {"objectId": element}
                     )
@@ -239,7 +264,8 @@ async def ashadow_action(
                             "DOM.getBoxModel", {"objectId": element}
                         )
                         x, y = _point(model)
-                        await page.mouse.click(x, y)
+                        for event in _mouse_events(x, y):
+                            await session.send("Input.dispatchMouseEvent", event)
                         return True
             if time.monotonic() >= deadline:
                 raise TimeoutError("Closed shadow element is not ready for click")

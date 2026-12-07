@@ -48,6 +48,8 @@ for `exists`, `visible`, and `click` if normal Playwright locators find no match
 This includes closed shadow roots inside the widget frame; no shadow root modes
 are changed. Clicks use browser mouse input rather than synthetic DOM events.
 CDP sessions and remote objects are released after each operation.
+Geometry and mouse input use the same CDP target, including out-of-process
+iframes whose viewport coordinates differ from the top-level page.
 
 This fallback is Chromium-only. Firefox/Camoufox retain normal locator behavior.
 For same-process frames, ambiguous documents with identical URLs are rejected

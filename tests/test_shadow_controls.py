@@ -17,7 +17,7 @@ def test_sync_shadow_control(
     fixture_server_url: str, mode: str, cross_origin: bool,
 ) -> None:
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(args=["--site-per-process"])
         try:
             page = browser.new_page()
             page.goto(f"{fixture_server_url}/shadow_controls.html?mode={mode}")
@@ -36,6 +36,9 @@ def test_sync_shadow_control(
                         f.src = 'http://widget.test/control';
                     }""")
             frame = page.frames[1]
+            if cross_origin:
+                session = page.context.new_cdp_session(frame)
+                session.detach()
             adapter = PlaywrightAdapter(page)
             if mode == "closed":
                 assert frame.locator("#control").count() == 0
@@ -44,10 +47,13 @@ def test_sync_shadow_control(
             assert not adapter.exists("#missing", frame)
             assert adapter.exists("#hidden", frame)
             assert not adapter.visible("#hidden", frame)
+            if mode == "closed":
+                page.evaluate("document.body.style.paddingTop = '1800px'")
             adapter.click("#control", frame, timeout=1)
             assert frame.locator("body").get_attribute("data-clicked") == "true"
             assert frame.locator("body").get_attribute("data-trusted") == "true"
             if mode == "closed":
+                assert page.evaluate("window.scrollY") > 0
                 with pytest.raises(TimeoutError):
                     adapter.click("#disabled", frame, timeout=0.1)
                 frame.evaluate("window.removeControl()")
@@ -63,7 +69,7 @@ def test_async_shadow_control(
 ) -> None:
     async def check() -> None:
         async with async_playwright() as p:
-            browser = await p.chromium.launch()
+            browser = await p.chromium.launch(args=["--site-per-process"])
             try:
                 page = await browser.new_page()
                 await page.goto(f"{fixture_server_url}/shadow_controls.html?mode={mode}")
@@ -83,6 +89,9 @@ def test_async_shadow_control(
                             f.src = 'http://widget.test/control';
                         }""")
                 frame = page.frames[1]
+                if cross_origin:
+                    session = await page.context.new_cdp_session(frame)
+                    await session.detach()
                 adapter = AsyncPlaywrightAdapter(page)
                 if mode == "closed":
                     assert await frame.locator("#control").count() == 0
@@ -91,10 +100,13 @@ def test_async_shadow_control(
                 assert not await adapter.exists("#missing", frame)
                 assert await adapter.exists("#hidden", frame)
                 assert not await adapter.visible("#hidden", frame)
+                if mode == "closed":
+                    await page.evaluate("document.body.style.paddingTop = '1800px'")
                 await adapter.click("#control", frame, timeout=1)
                 assert await frame.locator("body").get_attribute("data-clicked") == "true"
                 assert await frame.locator("body").get_attribute("data-trusted") == "true"
                 if mode == "closed":
+                    assert await page.evaluate("window.scrollY") > 0
                     with pytest.raises(TimeoutError):
                         await adapter.click("#disabled", frame, timeout=0.1)
                     await frame.evaluate("window.removeControl()")
