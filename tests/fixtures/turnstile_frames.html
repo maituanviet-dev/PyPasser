@@ -12,7 +12,7 @@ function makeFrame(currentMarker) {
   const iframe = document.createElement("iframe");
   // The hostname is deliberately local. Tests match the URL fragment used by
   // the production adapter without contacting Cloudflare.
-  iframe.src = `/widget.html?provider=challenges.cloudflare.com&marker=${currentMarker}`;
+  iframe.src = `/widget.html?provider=challenges.cloudflare.com&marker=${currentMarker}&inner=${params.get("inner") || "normal"}`;
   return iframe;
 }
 

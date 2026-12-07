@@ -41,6 +41,20 @@ Its main feature is solving **pure HTTP challenges** — such as reCAPTCHA V3, G
 
 ## Installation
 
+### Chromium closed shadow roots
+
+When a solver passes a frame object, Chromium adapters use CDP as a fallback
+for `exists`, `visible`, and `click` if normal Playwright locators find no match.
+This includes closed shadow roots inside the widget frame; no shadow root modes
+are changed. Clicks use browser mouse input rather than synthetic DOM events.
+CDP sessions and remote objects are released after each operation.
+
+This fallback is Chromium-only. Firefox/Camoufox retain normal locator behavior.
+For same-process frames, ambiguous documents with identical URLs are rejected
+rather than guessing a target. Detached frames surface errors so the caller can
+retry with a newly discovered frame. Other adapter operations still use normal
+Playwright locators. Compatibility does not guarantee a challenge will pass.
+
 ```bash
 pip install PyPasser
 ```

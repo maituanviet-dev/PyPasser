@@ -4,7 +4,14 @@
 <label class="cb-lb"><input type="checkbox"> Verify fixture</label>
 <script>
 const marker = new URLSearchParams(location.search).get("marker") || "unknown";
-document.querySelector("input").addEventListener("click", () => {
+let input = document.querySelector("input");
+if (new URLSearchParams(location.search).get("inner") === "closed") {
+  const host = document.createElement("div");
+  const label = document.querySelector("label");
+  label.replaceWith(host);
+  host.attachShadow({mode: "closed"}).append(label);
+}
+input.addEventListener("click", () => {
   parent.document.querySelector("input[name='cf-turnstile-response']").value = `fixture-${marker}`;
 });
 </script>

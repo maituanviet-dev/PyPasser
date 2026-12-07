@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<body style="margin: 0; padding: 180px 0 0 240px">
+<iframe id="frame" style="width: 400px; height: 250px; border: 5px solid black"></iframe>
+<script>
+const frame = document.querySelector("#frame");
+frame.srcdoc = `<!doctype html><html><body>
+    <div id="host" style="margin: 35px"></div>
+    <script>
+    const mode = ${JSON.stringify(new URLSearchParams(location.search).get("mode") || "closed")};
+    const host = document.querySelector("#host");
+    const root = mode === "normal" ? host : host.attachShadow({mode});
+    root.innerHTML = '<input id="control" type="checkbox" style="width: 30px; height: 30px"><input id="hidden" type="checkbox" style="display: none"><input id="disabled" type="checkbox" disabled>';
+    root.querySelector("#control").addEventListener("click", e => {
+        document.body.dataset.clicked = e.target.checked;
+        document.body.dataset.trusted = e.isTrusted;
+    });
+    window.removeControl = () => root.querySelector("#control").remove();
+    <\/script>
+</body></html>`;
+</script>
+</body>
+</html>

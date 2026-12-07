@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from pypasser.browsers.shadow import ashadow_action, shadow_action
+
 if TYPE_CHECKING:  # pragma: no cover
     from playwright.async_api import Locator as AsyncLocator
     from playwright.async_api import Page as AsyncPage
@@ -40,6 +42,11 @@ class PlaywrightAdapter:
         self, css: str, frame: Any | None = None, timeout: float = 10, force: bool = False
     ) -> None:
         locator = self._locator(css, frame)
+        if locator.count() == 0 and shadow_action(
+            self.page, frame, css, "exists"
+        ):
+            shadow_action(self.page, frame, css, "click", timeout, force)
+            return
         try:
             locator.click(timeout=_ms(timeout), force=force)
         except Exception as exc:
@@ -69,9 +76,13 @@ class PlaywrightAdapter:
             locator.press("Enter")
 
     def exists(self, css: str, frame: Any | None = None) -> bool:
-        return self._locator(css, frame).count() > 0
+        return self._locator(css, frame).count() > 0 or shadow_action(
+            self.page, frame, css, "exists"
+        )
 
     def visible(self, css: str, frame: Any | None = None) -> bool:
+        if self._locator(css, frame).count() == 0:
+            return shadow_action(self.page, frame, css, "visible")
         try:
             return self._locator(css, frame).first.is_visible()
         except Exception:
@@ -125,6 +136,11 @@ class AsyncPlaywrightAdapter:
         self, css: str, frame: Any | None = None, timeout: float = 10, force: bool = False
     ) -> None:
         locator = self._locator(css, frame)
+        if await locator.count() == 0 and await ashadow_action(
+            self.page, frame, css, "exists"
+        ):
+            await ashadow_action(self.page, frame, css, "click", timeout, force)
+            return
         try:
             await locator.click(timeout=_ms(timeout), force=force)
         except Exception as exc:
@@ -154,9 +170,13 @@ class AsyncPlaywrightAdapter:
             await locator.press("Enter")
 
     async def exists(self, css: str, frame: Any | None = None) -> bool:
-        return await self._locator(css, frame).count() > 0
+        return await self._locator(css, frame).count() > 0 or await ashadow_action(
+            self.page, frame, css, "exists"
+        )
 
     async def visible(self, css: str, frame: Any | None = None) -> bool:
+        if await self._locator(css, frame).count() == 0:
+            return await ashadow_action(self.page, frame, css, "visible")
         try:
             return await self._locator(css, frame).first.is_visible()
         except Exception:
